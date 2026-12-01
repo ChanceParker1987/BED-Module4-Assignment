@@ -1,9 +1,14 @@
 import { Router } from "express";
 import * as loanApplicationController from "../controllers/loanApplicationController";
+import authenticate from "../middleware/authenticate";
+import isAuthorized from "../middleware/authorize";
 
 const router = Router();
 
 // "/api/v1/loans" prefixes all below routes
+
+// All loan application routes require authentication
+router.use(authenticate);
 
 /**
  * GET /api/v1/loans
@@ -11,6 +16,7 @@ const router = Router();
  */
 router.get(
     "/",
+    isAuthorized({ hasRole: ["officer", "manager", "admin"] }),
     loanApplicationController.getAllLoanApplications
 );
 
@@ -20,6 +26,7 @@ router.get(
  */
 router.get(
     "/:id",
+    isAuthorized({ hasRole: ["officer", "manager", "admin"] }),
     loanApplicationController.getLoanApplicationById
 );
 
@@ -29,6 +36,7 @@ router.get(
  */
 router.post(
     "/",
+    isAuthorized({ hasRole: ["manager", "admin"] }),
     loanApplicationController.createLoanApplication
 );
 
@@ -38,6 +46,7 @@ router.post(
  */
 router.put(
     "/:id",
+    isAuthorized({ hasRole: ["manager", "admin"] }),
     loanApplicationController.updateLoanApplication
 );
 
@@ -47,6 +56,7 @@ router.put(
  */
 router.delete(
     "/:id",
+    isAuthorized({ hasRole: ["admin"] }),
     loanApplicationController.deleteLoanApplication
 );
 

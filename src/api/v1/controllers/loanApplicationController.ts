@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from "express";
 import * as loanApplicationService from "../services/loanApplicationService";
 import { LoanApplication } from "../models/loanApplicationModel";
