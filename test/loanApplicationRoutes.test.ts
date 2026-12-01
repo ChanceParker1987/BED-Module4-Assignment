@@ -50,3 +50,72 @@ describe("Loan Application Routes", () => {
         });
     });
 });
+
+describe("POST /api/v1/loans", () => {
+    it("should create a new loan application", async () => {
+        // Arrange
+        const newLoan = {
+            applicant: "Test Applicant",
+            amount: 75000
+        };
+
+        // Act
+        const response: Response = await request(app)
+            .post("/api/v1/loans")
+            .send(newLoan);
+
+        // Assert
+        expect(response.status).toBe(201);
+        expect(response.body.message).toBe("Loan application created");
+        expect(response.body.data.applicant).toBe("Test Applicant");
+        expect(response.body.data.amount).toBe(75000);
+        expect(response.body.data.status).toBe("pending");
+        expect(response.body.data).toHaveProperty("id");
+        expect(response.body.data).toHaveProperty("createdAt");
+    });
+});
+
+describe("PUT /api/v1/loans/:id", () => {
+    it("should update an existing loan application", async () => {
+        // Arrange
+        const loanId: number = 1;
+        const updatedLoan = {
+            amount: 60000,
+            status: "under_review"
+        };
+
+        // Act
+        const response: Response = await request(app)
+            .put(`/api/v1/loans/${loanId}`)
+            .send(updatedLoan);
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe("Loan application updated");
+        expect(response.body.data.id).toBe(1);
+        expect(response.body.data.amount).toBe(60000);
+        expect(response.body.data.status).toBe("under_review");
+    });
+});
+
+describe("DELETE /api/v1/loans/:id", () => {
+    it("should delete an existing loan application", async () => {
+        // Arrange
+        const loanId: number = 2;
+
+        // Act
+        const response: Response = await request(app)
+            .delete(`/api/v1/loans/${loanId}`);
+
+        // Assert
+        expect(response.status).toBe(200);
+
+        // Verify the loan application was deleted
+        const getResponse: Response = await request(app)
+            .get(`/api/v1/loans/${loanId}`);
+
+        expect(getResponse.status).toBe(404);
+        expect(getResponse.body.error.code).toBe("LOAN_NOT_FOUND");
+
+    });
+});
