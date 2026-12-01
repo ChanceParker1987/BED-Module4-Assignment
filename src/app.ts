@@ -1,6 +1,7 @@
 import express, { Express } from "express";
 import loanApplicationRoutes from "./api/v1/routes/loanApplicationRoutes";
 import errorHandler from "./api/v1/middleware/errorHandler";
+import adminRoutes from "./api/v1/routes/adminRoutes";
 import {
     accessLogger,
     errorLogger,
@@ -22,6 +23,7 @@ if (process.env.NODE_ENV === "production") {
 
 app.use(express.json());
 app.use("/api/v1/loans", loanApplicationRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.get("/api/v1/health", (req, res) => {
     res.json({
