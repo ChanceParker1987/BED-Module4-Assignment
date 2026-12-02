@@ -1,7 +1,11 @@
-
 import request, { Response } from "supertest";
-
 import app from "../src/app";
+// Mock Firebase authentication for testing
+jest.mock("../config/firebaseConfig", () => ({
+    auth: {
+        verifyIdToken: jest.fn()
+    }
+}));
 
 describe("GET /api/v1/health", () => {
     it("should return server health status", async () => {
