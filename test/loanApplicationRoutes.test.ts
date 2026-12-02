@@ -1,16 +1,29 @@
 
 import request, { Response } from "supertest";
 import app from "../src/app";
+import { auth } from "../config/firebaseConfig";
+
+// Mock Firebase authentication for testing
+jest.mock("../config/firebaseConfig", () => ({
+    auth: {
+        verifyIdToken: jest.fn()
+    }
+}));
 
 describe("Loan Application Routes", () => {
 
     describe("GET /api/v1/loans", () => {
         it("should return all loan applications", async () => {
-            // Arrange - No request data needed
+            // Arrange - Mock an authenticated loan officer
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-officer",
+            role: "officer"
+        });
 
-            // Act
-            const response: Response =
-                await request(app).get("/api/v1/loans");
+        // Act
+        const response: Response = await request(app)
+            .get("/api/v1/loans")
+            .set("Authorization", "Bearer test-officer-token");
 
             // Assert
             expect(response.status).toBe(200);
@@ -24,10 +37,16 @@ describe("Loan Application Routes", () => {
         it("should return a loan application by ID", async () => {
             // Arrange
             const loanId: number = 1;
+            // Mock an authenticated loan officer
+            (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+                uid: "test-officer",
+                role: "officer"
+            });
 
-            // Act
-            const response: Response =
-                await request(app).get(`/api/v1/loans/${loanId}`);
+           // Act
+            const response: Response = await request(app)
+                .get(`/api/v1/loans/${loanId}`)
+                .set("Authorization", "Bearer test-officer-token");
 
             // Assert
             expect(response.status).toBe(200);
@@ -38,10 +57,16 @@ describe("Loan Application Routes", () => {
         it("should return 404 if the loan does not exist", async () => {
             // Arrange
             const loanId: number = 999;
+            // Mock an authenticated loan officer
+            (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+                uid: "test-officer",
+                role: "officer"
+            });
 
             // Act
-            const response: Response =
-                await request(app).get(`/api/v1/loans/${loanId}`);
+            const response: Response = await request(app)
+                .get(`/api/v1/loans/${loanId}`)
+                .set("Authorization", "Bearer test-officer-token");
 
             // Assert
             expect(response.status).toBe(404);
