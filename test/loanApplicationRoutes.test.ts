@@ -163,3 +163,81 @@ describe("DELETE /api/v1/loans/:id", () => {
 
     });
 });
+
+describe("Authentication and Authorization", () => {
+    it("should return 401 when no token is provided", async () => {
+        // Arrange - No authentication token provided
+
+        // Act
+        const response: Response = await request(app)
+            .get("/api/v1/loans");
+
+        // Assert
+        expect(response.status).toBe(401);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.code).toBe("TOKEN_NOT_FOUND");
+    });
+
+    it("should return 401 when an invalid token is provided", async () => {
+        // Arrange - Mock Firebase rejecting an invalid token
+        (auth.verifyIdToken as jest.Mock).mockRejectedValue(
+            new Error("Invalid token")
+        );
+
+        // Act
+        const response: Response = await request(app)
+            .get("/api/v1/loans")
+            .set("Authorization", "Bearer invalid.token.here");
+
+        // Assert
+        expect(response.status).toBe(401);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.code).toBe("TOKEN_INVALID");
+        expect(response.body.error.message).toBe("Unauthorized: Invalid token");
+    });
+
+    it("should return 403 when an officer tries to create a loan", async () => {
+        // Arrange - Mock an authenticated loan officer
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-officer",
+            role: "officer"
+        });
+
+        const newLoan = {
+            applicant: "Test Applicant",
+            amount: 75000
+        };
+
+        // Act
+        const response: Response = await request(app)
+            .post("/api/v1/loans")
+            .set("Authorization", "Bearer test-officer-token")
+            .send(newLoan);
+
+        // Assert
+        expect(response.status).toBe(403);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.code).toBe("INSUFFICIENT_ROLE");
+    });
+
+    it("should return 403 when a manager tries to delete a loan", async () => {
+        // Arrange - Mock an authenticated loan manager
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-manager",
+            role: "manager"
+        });
+
+        const loanId: number = 2;
+
+        // Act
+        const response: Response = await request(app)
+            .delete(`/api/v1/loans/${loanId}`)
+            .set("Authorization", "Bearer test-manager-token");
+
+        // Assert
+        expect(response.status).toBe(403);
+        expect(response.body.success).toBe(false);
+        expect(response.body.error.code).toBe("INSUFFICIENT_ROLE");
+    });
+});
+
