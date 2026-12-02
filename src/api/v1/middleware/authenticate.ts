@@ -33,7 +33,7 @@ const authenticate = async (
             : undefined;
 
         if (!token) {
-            next(
+            return next(
                 new AuthenticationError(
                     "Unauthorized: No token provided",
                     "TOKEN_NOT_FOUND"
