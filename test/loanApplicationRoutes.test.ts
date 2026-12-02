@@ -83,10 +83,16 @@ describe("POST /api/v1/loans", () => {
             applicant: "Test Applicant",
             amount: 75000
         };
+        // Mock an authenticated loan manager
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-manager",
+            role: "manager"
+        });
 
         // Act
         const response: Response = await request(app)
             .post("/api/v1/loans")
+            .set("Authorization", "Bearer test-manager-token")
             .send(newLoan);
 
         // Assert
@@ -108,10 +114,16 @@ describe("PUT /api/v1/loans/:id", () => {
             amount: 60000,
             status: "under_review"
         };
+        // Mock an authenticated loan manager
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-manager",
+            role: "manager"
+        });
 
         // Act
         const response: Response = await request(app)
             .put(`/api/v1/loans/${loanId}`)
+            .set("Authorization", "Bearer test-manager-token")
             .send(updatedLoan);
 
         // Assert
@@ -127,17 +139,24 @@ describe("DELETE /api/v1/loans/:id", () => {
     it("should delete an existing loan application", async () => {
         // Arrange
         const loanId: number = 2;
+        // Mock an authenticated administrator
+        (auth.verifyIdToken as jest.Mock).mockResolvedValue({
+            uid: "test-admin",
+            role: "admin"
+        });
 
         // Act
         const response: Response = await request(app)
-            .delete(`/api/v1/loans/${loanId}`);
+            .delete(`/api/v1/loans/${loanId}`)
+            .set("Authorization", "Bearer test-admin-token");
 
         // Assert
         expect(response.status).toBe(200);
 
         // Verify the loan application was deleted
         const getResponse: Response = await request(app)
-            .get(`/api/v1/loans/${loanId}`);
+            .get(`/api/v1/loans/${loanId}`)
+            .set("Authorization", "Bearer test-admin-token");
 
         expect(getResponse.status).toBe(404);
         expect(getResponse.body.error.code).toBe("LOAN_NOT_FOUND");
